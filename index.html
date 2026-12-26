@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="리스 수익률">
+  <meta name="description" content="리스 오토바이 수익률 관리 · 보유 차량 수익률과 실시간 시뮬레이션 계산기">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="리스 수익률 관리">
+  <meta property="og:description" content="리스 오토바이 수익률 · 차량별 투자자 수익과 수익률 계산기">
+  <meta property="og:image" content="https://dnjfao286-design.github.io/lease-roi-calc/icon-512.png">
+  <meta property="og:url" content="https://dnjfao286-design.github.io/lease-roi-calc/">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <title>리스 수익률 관리</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --card: #131C31;
+      --card2: #1A2540;
+      --line: #24314F;
+      --gold: #E5B85B;
+      --gold-2: #F3D08A;
+      --gold-dim: rgba(229,184,91,0.14);
+      --ink: #E8EDF7;
+      --muted: #8B9BB4;
+      --blue: #7DB3FF;
+      --green: #34D399;
+      --red: #F87171;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      background: radial-gradient(1200px 600px at 50% -10%, #17233E 0%, #0B1120 55%, #080D19 100%);
+      color: var(--ink);
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* ── 잠금 화면 ── */
+    .lock-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
+    .lock-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(180deg, #16213A 0%, #111A2E 100%);
+      border: 1px solid var(--line); border-radius: 28px;
+      padding: 30px 22px 24px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .lock-avatar {
+      width: 96px; height: 96px; border-radius: 50%;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 6px rgba(229,184,91,0.12), 0 12px 30px rgba(0,0,0,0.5);
+      object-fit: cover; margin-bottom: 14px;
+    }
+    .lock-title { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: var(--gold-2); }
+    .lock-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 22px 0 6px; height: 18px; }
+    .pin-dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #3A4A6B; background: transparent; transition: all .12s; }
+    .pin-dots span.on { background: var(--gold); border-color: var(--gold); transform: scale(1.08); }
+    .sha-error { margin-top: 8px; }
+    .lock-error { margin-top: 8px; font-size: 13px; color: var(--red); font-weight: 700; min-height: 18px; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .keypad button {
+      height: 54px; border-radius: 14px; border: 1px solid var(--line);
+      background: #17223B; color: var(--ink); font-size: 21px; font-weight: 800;
+    }
+    .keypad button:active { transform: scale(0.96); background: #1E2C4B; }
+    .keypad .key-del { font-size: 18px; color: var(--muted); }
+    .keypad .key-ok { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; border-color: #E5B85B; font-size: 16px; }
+    .check-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 14px; cursor: pointer; user-select: none; }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--gold); }
+    .lock-foot { margin-top: 14px; font-size: 11px; color: #5B6A86; }
+
+    /* ── 앱 화면 ── */
+    .app { max-width: 520px; margin: 0 auto; padding: 0 14px 110px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 4px 10px;
+      background: linear-gradient(180deg, rgba(11,17,32,0.98) 70%, rgba(11,17,32,0));
+      backdrop-filter: blur(8px);
+    }
+    .topbar .avatar { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--gold); object-fit: cover; }
+    .topbar h1 { font-size: 17px; font-weight: 900; letter-spacing: -0.4px; flex: 1; color: var(--gold-2); }
+    .top-btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12px; font-weight: 700; padding: 8px 11px; border-radius: 12px; }
+    .top-btn:active { transform: scale(0.96); }
+
+    .tabs { display: flex; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 5px; margin: 4px 0 12px; }
+    .tabs button { flex: 1; height: 42px; border: none; background: transparent; color: var(--muted); font-size: 14px; font-weight: 800; border-radius: 12px; }
+    .tabs button.active { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; box-shadow: 0 4px 14px rgba(229,184,91,0.25); }
+
+    .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-strip .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; }
+    .stat .k { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .stat .v { font-size: 14px; font-weight: 900; color: var(--gold-2); margin-top: 3px; white-space: nowrap; }
+    .stat .v.blue { color: var(--blue); }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 8px; }
+    .sec-head h2 { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 0.4px; }
+    .sec-head .sub { font-size: 11px; color: #5F6E8A; }
+
+    .bike-card { background: linear-gradient(180deg, #172238 0%, #121B2E 100%); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 14px; margin-bottom: 12px; box-shadow: 0 10px 26px rgba(0,0,0,0.25); }
+    .bike-head { display: flex; align-items: center; gap: 8px; }
+    .bike-name { font-size: 18px; font-weight: 900; letter-spacing: -0.3px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bike-name .emo { margin-right: 4px; }
+    .share-pill { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--gold-dim); color: var(--gold-2); border: 1px solid rgba(229,184,91,0.3); white-space: nowrap; }
+
+    .hero-box { margin-top: 12px; background: rgba(125,179,255,0.10); border: 1px solid rgba(125,179,255,0.22); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hero-box .k { font-size: 12px; color: var(--blue); font-weight: 700; }
+    .hero-box .v { font-size: 22px; font-weight: 900; color: #BFD9FF; letter-spacing: -0.4px; white-space: nowrap; }
+    .hero-box .v small { font-size: 13px; font-weight: 700; margin-left: 2px; }
+
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .kv { background: rgba(255,255,255,0.03); border: 1px solid #1D2A45; border-radius: 12px; padding: 9px 11px; }
+    .kv .k { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kv .v { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    .kv .v.gold { color: var(--gold-2); }
+    .kv .v.green { color: var(--green); }
+    .kv .v.orange { color: #FFB86B; }
+
+    .split-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 12px; background: #22314F; }
+    .split-bar .inv { background: linear-gradient(90deg, #E9C16B, #D4A548); }
+    .split-bar .op { background: #3E5C8F; }
+    .split-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    .share-ctrl { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; background: #0F1830; border: 1px solid #1E2B48; border-radius: 12px; padding: 7px 6px; }
+    .share-ctrl button { min-width: 42px; height: 34px; border-radius: 9px; border: 1px solid #2A3A5C; background: #1A2640; color: var(--ink); font-size: 13px; font-weight: 800; }
+    .share-ctrl button:active { transform: scale(0.95); }
+    .share-ctrl button.minus { color: #FF9D9D; }
+    .share-ctrl button.plus { color: var(--gold-2); }
+    .share-ctrl .val { min-width: 92px; text-align: center; font-size: 15px; font-weight: 900; color: var(--gold-2); }
+
+    .bike-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .bike-foot .detail-link { border: 1px solid var(--line); background: var(--card2); color: var(--gold-2); font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 10px; }
+
+    .empty-box { text-align: center; padding: 34px 16px; border: 1.5px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .empty-box b { color: var(--gold-2); }
+
+    /* ── 계산기 ── */
+    .form-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .form-card h3 { font-size: 14px; font-weight: 900; color: var(--gold-2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line);
+      background: #0D1526; padding: 0 14px; font-size: 16px; font-weight: 800; color: var(--ink); outline: none;
+    }
+    .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.15); }
+    .field input::placeholder { color: #4E5D78; font-weight: 500; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .result-card { background: linear-gradient(180deg, #1B2946 0%, #121C31 100%); border: 1px solid rgba(229,184,91,0.35); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .result-card h3 { font-size: 14px; font-weight: 900; color: var(--gold-2); margin-bottom: 10px; }
+    .res-row { display: flex; align-items: baseline; justify-content: space-between; padding: 7px 2px; border-bottom: 1px dashed #22311F; border-color: #24324F; font-size: 14px; }
+    .res-row:last-child { border-bottom: none; }
+    .res-row .k { color: var(--muted); font-weight: 600; }
+    .res-row .v { font-weight: 800; white-space: nowrap; }
+    .res-row.hero { background: rgba(125,179,255,0.10); border: 1px solid rgba(125,179,255,0.25); border-radius: 12px; padding: 11px 12px; margin: 8px 0; border-bottom: 1px solid rgba(125,179,255,0.25); }
+    .res-row.hero .k { color: var(--blue); font-weight: 800; }
+    .res-row.hero .v { font-size: 21px; color: #BFD9FF; font-weight: 900; }
+    .res-row .v.blue { color: var(--blue); }
+    .res-row .v.green { color: var(--green); }
+    .res-row .v.gold { color: var(--gold-2); }
+    .res-row .v.orange { color: #FFB86B; }
+    .res-sub { font-size: 12px; color: #5F6E8A; padding: 2px 2px 6px; }
+
+    .primary-btn { width: 100%; height: 52px; border: none; border-radius: 16px; font-size: 16px; font-weight: 900; background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; box-shadow: 0 8px 22px rgba(229,184,91,0.28); }
+    .primary-btn:active { transform: scale(0.98); }
+    .primary-btn.green { background: linear-gradient(180deg, #4ADE9B, #2BB673); color: #062B1A; box-shadow: 0 8px 22px rgba(52,211,153,0.22); }
+    .primary-btn:disabled { opacity: 0.55; }
+    .ghost-btn { height: 46px; padding: 0 16px; border-radius: 13px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); font-size: 14px; font-weight: 800; }
+    .danger-btn { height: 46px; padding: 0 16px; border-radius: 13px; border: 1px solid rgba(248,113,113,0.4); background: rgba(248,113,113,0.12); color: #FFA3A3; font-size: 14px; font-weight: 800; }
+
+    /* ── 설치 카드 ── */
+    .install-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 14px; }
+    .install-head { width: 100%; display: flex; align-items: center; gap: 8px; background: transparent; border: none; padding: 15px 16px; font-size: 14px; font-weight: 900; color: var(--ink); text-align: left; }
+    .install-head .txt { flex: 1; }
+    .install-head .pill { font-size: 11px; font-weight: 800; background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.35); padding: 3px 8px; border-radius: 999px; }
+    .install-head .chev { color: var(--muted); font-size: 12px; transition: transform .15s; }
+    .install-card.open .install-head .chev { transform: rotate(180deg); }
+    .install-body { padding: 0 16px 16px; display: none; }
+    .install-card.open .install-body { display: block; }
+    .os-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.5; padding: 8px 0; border-top: 1px dashed #22304D; }
+    .os-row:first-child { border-top: none; }
+    .os-pill { flex: none; font-size: 10px; font-weight: 900; letter-spacing: 0.3px; padding: 3px 8px; border-radius: 999px; background: #1B2742; color: var(--gold-2); border: 1px solid #2A3A5C; margin-top: 1px; }
+    .os-pill.kakao { background: #FFE812; color: #3B1E1E; border-color: #FFE812; }
+    .kakao-open-btn { width: 100%; height: 48px; border-radius: 14px; border: none; background: linear-gradient(180deg, #FFE812, #F5D500); color: #3B1E1E; font-size: 15px; font-weight: 900; margin-top: 8px; }
+    .install-btn { width: 100%; height: 48px; border-radius: 14px; border: none; background: linear-gradient(180deg, #4ADE9B, #2BB673); color: #062B1A; font-size: 15px; font-weight: 900; margin-top: 8px; }
+    .footnote { text-align: center; font-size: 11px; color: #56647F; margin-top: 14px; line-height: 1.6; }
+
+    /* ── 시트(모달) ── */
+    .overlay { position: fixed; inset: 0; z-index: 60; background: rgba(4,8,16,0.68); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: #121B2E; border: 1px solid var(--line); border-bottom: none; border-radius: 26px 26px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -16px 50px rgba(0,0,0,0.5); }
+    .sheet-grip { width: 44px; height: 4px; border-radius: 4px; background: #2E3E60; margin: 2px auto 12px; }
+    .sheet h2 { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .sheet .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .sheet-actions .grow { flex: 1; }
+    .detail-list { margin-top: 6px; }
+    .detail-sec-title { font-size: 12px; font-weight: 800; color: var(--muted); margin: 14px 2px 6px; letter-spacing: 0.3px; }
+    .detail-box { background: #0E1729; border: 1px solid #1F2C48; border-radius: 14px; padding: 4px 12px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px dashed #22304D; font-size: 14px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .k { color: var(--muted); }
+    .detail-row .v { font-weight: 800; }
+    .detail-row.big .v { font-size: 19px; color: #BFD9FF; }
+    .detail-row .v.gold { color: var(--gold-2); }
+    .detail-row .v.green { color: var(--green); }
+    .detail-row .v.blue { color: var(--blue); }
+    .detail-row .v.orange { color: #FFB86B; }
+
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(14px); background: rgba(20,30,52,0.96); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700; padding: 11px 16px; border-radius: 14px; opacity: 0; pointer-events: none; transition: all .18s; z-index: 90; max-width: 88vw; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .loading-bar { height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); background-size: 200% 100%; animation: slide 1.1s linear infinite; border-radius: 2px; }
+    @keyframes slide { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body>
+
+<!-- ═══ 잠금 화면 ═══ -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <img class="lock-avatar" src="./icon-192.png" alt="리스 수익률">
+    <div class="lock-title">리스 수익률 관리</div>
+    <div class="lock-sub">정승우님 전용 · 리스 오토바이 수익률</div>
+    <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="keypad" id="keypad">
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" data-key="del" class="key-del">⌫</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" data-key="ok" class="key-ok">잠금 해제</button>
+    </div>
+    <label class="check-row"><input type="checkbox" id="savePin"> 비밀번호 저장 (다음에 자동 잠금 해제)</label>
+    <div class="lock-error" id="lockError"></div>
+    <div class="lock-foot">구글 시트 '리스관리'와 실시간으로 연결돼요</div>
+  </div>
+</div>
+
+<!-- ═══ 앱 화면 ═══ -->
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <img class="avatar" src="./icon-192.png" alt="">
+    <h1>리스 수익률 관리</h1>
+    <button class="top-btn" id="refreshBtn" aria-label="새로고침">🔄</button>
+    <button class="top-btn" id="lockBtn" aria-label="잠금">🔒</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab active" id="tabBtnList" data-tab="list">🏍️ 리스 목록</button>
+    <button type="button" class="tab" id="tabBtnCalc" data-tab="calc">🧮 수익률 계산기</button>
+  </div>
+
+  <div id="loadBar" class="loading-bar" hidden></div>
+
+  <!-- 목록 탭 -->
+  <main id="tabList">
+    <div class="stat-strip" id="statStrip"></div>
+    <div class="sec-head">
+      <h2>보유 리스 차량</h2>
+      <span class="sub" id="updatedAt"></span>
+    </div>
+    <div id="bikeList"></div>
+  </main>
+
+  <!-- 계산기 탭 -->
+  <main id="tabCalc" hidden>
+    <div class="form-card">
+      <h3>🧮 조건 입력 <span style="font-size:11px;color:var(--muted);font-weight:600;">입력하면 바로 계산돼요</span></h3>
+      <div class="field">
+        <label>오토바이 관리번호 (시트 등록 시 필수)</label>
+        <input type="text" id="cId" placeholder="예: BIKE-001 · 등록할 때만 입력" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>오토바이 구입비</label><input type="text" inputmode="numeric" id="cBuy" value="7,690,000"></div>
+        <div class="field"><label>초기 세팅비</label><input type="text" inputmode="numeric" id="cSet" value="300,000"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>보험료 1개월분</label><input type="text" inputmode="numeric" id="cIns" value="250,000"></div>
+        <div class="field"><label>취등록세</label><input type="text" inputmode="numeric" id="cTax" value="320,000"></div>
+      </div>
+      <div class="field">
+        <label>일 리스료</label>
+        <input type="text" inputmode="numeric" id="cLease" value="39,000">
+      </div>
+      <div class="field" style="margin-bottom:2px;">
+        <label>투자자 지분율</label>
+        <div class="share-ctrl">
+          <button type="button" class="minus" data-cshare="-5">-5%</button>
+          <button type="button" class="minus" data-cshare="-1">-1%</button>
+          <div class="val" id="cShareText">65%</div>
+          <button type="button" class="plus" data-cshare="1">+1%</button>
+          <button type="button" class="plus" data-cshare="5">+5%</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>📈 실시간 수익률 미리보기</h3>
+      <div class="res-row"><span class="k">초기비용 합계</span><span class="v gold" id="rInitial">0원</span></div>
+      <div class="res-sub" id="rInitialSub"></div>
+      <div class="res-row"><span class="k">총 리스료 수입 (365일)</span><span class="v" id="rTotalLease">0원</span></div>
+      <div class="res-row"><span class="k">부가세 (10%)</span><span class="v" id="rVat">0원</span></div>
+      <div class="res-row"><span class="k">추가 보험료 (11개월)</span><span class="v" id="rExtraIns">0원</span></div>
+      <div class="res-row"><span class="k">최종 순수익</span><span class="v gold" id="rNet">0원</span></div>
+      <div class="res-row" style="margin-top:6px;"><span class="k">투자자 월 순수익</span><span class="v blue" id="rInvMonth">0원</span></div>
+      <div class="res-row hero"><span class="k">👉 투자자 월 실제 지급액<br><span style="font-size:11px;font-weight:600;color:#7E92B5;">(초기비용 12개월 분할 + 월 순수익)</span></span><span class="v" id="rInvGive">0원</span></div>
+      <div class="res-row"><span class="k">투자자 연 순수익</span><span class="v blue" id="rInvYear">0원</span></div>
+      <div class="res-row"><span class="k">투자자 연 이율</span><span class="v orange" id="rInvRoi">0%</span></div>
+      <div class="res-row"><span class="k">원금 회수 기간</span><span class="v" id="rPayback">0개월</span></div>
+      <div class="res-row" style="margin-top:6px;"><span class="k">사업자 지분율</span><span class="v" id="rOpShare">35%</span></div>
+      <div class="res-row"><span class="k">사업자 월 수익 (부가세 포함)</span><span class="v green" id="rOpMonth">0원</span></div>
+      <div class="res-row"><span class="k">사업자 연간 총수익</span><span class="v green" id="rOpYear">0원</span></div>
+    </div>
+
+    <button type="button" class="primary-btn green" id="calcRegisterBtn">이 조건으로 구글 시트에 등록</button>
+    <div style="font-size:11px;color:#56647F;text-align:center;margin-top:8px;">관리번호를 입력하면 '리스관리' 시트에 새 차량으로 저장돼요</div>
+  </main>
+
+  <!-- 설치 카드 -->
+  <div class="install-card" id="installCard">
+    <button type="button" class="install-head" id="installToggle" aria-expanded="false">
+      <span class="txt">📲 앱 설치 (홈 화면에 추가)</span>
+      <span class="pill" id="installPill" hidden>탭하면 바로 설치</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="install-body" id="installBody">
+      <div class="os-row" id="kakaoRow" hidden>
+        <span class="os-pill kakao">카톡</span>
+        <span>카톡 안에서는 앱 설치가 막혀 있어요. 아래 버튼으로 크롬/사파리에서 열어 주세요!</span>
+      </div>
+      <button type="button" class="kakao-open-btn" id="kakaoOpenBtn" hidden>크롬/사파리로 열기</button>
+      <button type="button" class="install-btn" id="installBtn" hidden>지금 설치하기</button>
+      <div class="os-row"><span class="os-pill">ANDROID</span><span>크롬 오른쪽 위 ⋮ 메뉴 → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></span></div>
+      <div class="os-row"><span class="os-pill">iPhone</span><span>사파리 아래 공유 버튼 → <b>홈 화면에 추가</b></span></div>
+    </div>
+  </div>
+
+  <div class="footnote">데이터는 구글 시트 '리스관리'와 실시간 연동<br>시트에서 직접 고친 내용도 새로고침하면 바로 반영돼요</div>
+</div>
+
+<!-- ═══ 상세 시트 ═══ -->
+<div class="overlay" id="detailOverlay" hidden>
+  <div class="sheet" id="detailSheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ═══ 수정/추가 시트 ═══ -->
+<div class="overlay" id="editOverlay" hidden>
+  <div class="sheet" id="editSheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div id="editBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzm8Rbyqrufue4ANP4rkqpb3hbz9gL36XfJOegXSlRKT537K0rov-QyiwDlzs07NkX72g/exec';
+  var CACHE_KEY = 'lease_roi_cache_v1';
+  var SAVED_PIN_KEY = 'lease_roi_saved_pin_v1';
+
+  var pin = '';          // 메모리에만 보관
+  var state = null;      // 서버 state (bikes 포함)
+  var fetchedAt = null;  // 캐시 시각(ms)
+  var unlocked = false;
+  var activeTab = 'list';
+  var busy = false;
+  var pinBuf = '';
+  var calcShare = 65;
+  var detailRow = null;
+  var editing = null;    // null = 신규(계산기 등록), {rowIndex, id} = 수정
+  var toastTimer = null;
+  var deferredInstall = null;
+  var historyDepth = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function num(v) { var n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; }
+  function fmtWon(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원'; }
+  function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+  function fmtPct(ratio) { return ((Number(ratio) || 0) * 100).toFixed(1) + '%'; }
+  function fmtTime(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
+    return hh + ':' + mm;
+  }
+  function toast(msg, ms) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2400);
+  }
+  function getSavedPin() { try { return localStorage.getItem(SAVED_PIN_KEY) || ''; } catch (e) { return ''; } }
+  function setSavedPin(v) { try { if (v) localStorage.setItem(SAVED_PIN_KEY, v); else localStorage.removeItem(SAVED_PIN_KEY); } catch (e) {} }
+  function saveCache(st) {
+    if (!st) return;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ state: st, fetchedAt: Date.now() })); } catch (e) {}
+  }
+  function readCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (obj && obj.state && obj.state.bikes) return obj;
+    } catch (e) {}
+    return null;
+  }
+  function busyBar(on) { var b = $('loadBar'); if (b) b.hidden = !on; }
+
+  function api(payload) {
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }).then(function (text) {
+      try { return JSON.parse(text); } catch (e) { throw new Error('응답을 해석할 수 없어요'); }
+    });
+  }
+
+  /* ── 계산 (서버 lrCalc_와 동일한 수식) ── */
+  function calc(buyCost, setCost, insCost, taxCost, dayLease, sharePct) {
+    var share = Math.max(0, Math.min(100, Number(sharePct) || 0));
+    var opShare = 100 - share;
+    var initialCost = buyCost + setCost + insCost + taxCost;
+    var totalLease = dayLease * 365;
+    var vat = totalLease * 0.1;
+    var extraIns = insCost * 11;
+    var netProfit = totalLease - vat - extraIns - initialCost;
+    var invMonth = (netProfit * (share / 100)) / 12;
+    var invYear = netProfit * (share / 100);
+    var invRoi = initialCost > 0 ? (invYear / initialCost) : 0;
+    var invTotalGive = (initialCost / 12) + invMonth;
+    var opMonth = ((netProfit * (opShare / 100)) / 12) + (vat / 12);
+    var opYear = (netProfit * (opShare / 100)) + vat;
+    var paybackMonths = invTotalGive > 0 ? (initialCost / invTotalGive) : 0;
+    return {
+      investorShare: share, operatorShare: opShare, initialCost: initialCost, totalLease: totalLease,
+      vat: vat, extraIns: extraIns, netProfit: netProfit, invMonthProfit: invMonth, invYearProfit: invYear,
+      invRoi: invRoi, invTotalGive: invTotalGive, opMonthProfit: opMonth, opYearProfit: opYear, paybackMonths: paybackMonths
+    };
+  }
+
+  /* ══════════ 잠금 화면 ══════════ */
+  function renderDots() {
+    var dots = $('pinDots').children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < pinBuf.length);
+  }
+  function lockError(msg) { $('lockError').textContent = msg || ''; }
+  function keyPress(k) {
+    if (busy) return;
+    if (k === 'del') { pinBuf = pinBuf.slice(0, -1); renderDots(); return; }
+    if (k === 'ok') { submitPin(); return; }
+    if (/^[0-9]$/.test(k) && pinBuf.length < 6) {
+      pinBuf += k; renderDots(); lockError('');
+      if (pinBuf.length === 6) submitPin();
+    }
+  }
+  function submitPin() {
+    if (pinBuf.length !== 6) { lockError('비밀번호 6자리를 입력해 주세요.'); return; }
+    if (busy) return;
+    busy = true;
+    lockError('');
+    var pinTry = pinBuf;
+    api({ action: 'checkPin', pin: pinTry }).then(function (res) {
+      if (res && res.ok) {
+        pin = pinTry;
+        if ($('savePin').checked) setSavedPin(pinTry); else setSavedPin('');
+        busy = false;
+        unlockApp();
+      } else {
+        busy = false;
+        pinBuf = ''; renderDots();
+        lockError(res && res.reason === 'WRONG_PIN' ? '비밀번호가 일치하지 않아요.' : ('확인하지 못했어요: ' + ((res && res.message) || '다시 시도해 주세요')));
+      }
+    }).catch(function () {
+      busy = false; pinBuf = ''; renderDots();
+      lockError('연결에 실패했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function unlockApp() {
+    unlocked = true;
+    pinBuf = ''; renderDots(); lockError('');
+    $('lockScreen').hidden = true;
+    $('app').hidden = false;
+    // SWR: 캐시 먼저 즉시 표시
+    var cache = readCache();
+    if (cache) {
+      state = cache.state; fetchedAt = cache.fetchedAt;
+      renderAll();
+    } else {
+      renderAll();
+    }
+    fetchState(true);
+  }
+
+  function lockApp() {
+    unlocked = false; pin = ''; state = null; fetchedAt = null;
+    pinBuf = ''; renderDots(); lockError('');
+    closeAllSheets(true);
+    $('app').hidden = true;
+    $('lockScreen').hidden = false;
+    $('savePin').checked = !!getSavedPin();
+  }
+
+  /* ══════════ 상태 로딩 (SWR) ══════════ */
+  function fetchState(bg) {
+    if (!unlocked) return;
+    if (!bg) busyBar(true);
+    api({ action: 'getState', pin: pin }).then(function (res) {
+      busyBar(false);
+      if (res && res.ok && res.state) {
+        var changed = JSON.stringify(res.state.bikes) !== JSON.stringify(state ? state.bikes : null);
+        state = res.state;
+        fetchedAt = Date.now();
+        saveCache(state);
+        if (changed || bg) renderAll();
+      } else if (res && res.reason === 'WRONG_PIN') {
+        lockApp(); lockError('비밀번호가 바뀌었어요. 다시 입력해 주세요.');
+      } else if (!bg) {
+        toast('불러오지 못했어요: ' + ((res && res.message) || '다시 시도해 주세요'));
+      }
+    }).catch(function () {
+      busyBar(false);
+      if (bg) toast('오프라인 · 저장된 데이터를 보여주고 있어요', 2600);
+      else toast('연결에 실패했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  /* ══════════ 렌더 ══════════ */
+  function bikes() { return (state && state.bikes) ? state.bikes : []; }
+  function bikeByRow(rowIndex) {
+    var arr = bikes();
+    for (var i = 0; i < arr.length; i++) if (arr[i].rowIndex === rowIndex) return arr[i];
+    return null;
+  }
+
+  function renderAll() {
+    renderStats();
+    renderList();
+    renderCalc();
+    $('updatedAt').textContent = fetchedAt ? ('↻ ' + fmtTime(fetchedAt) + ' 기준') : '';
+  }
+
+  function renderStats() {
+    var arr = bikes();
+    var giveSum = 0, yearSum = 0;
+    arr.forEach(function (b) { giveSum += b.calc.invTotalGive; yearSum += b.calc.invYearProfit; });
+    $('statStrip').innerHTML =
+      '<div class="stat"><div class="k">보유 차량</div><div class="v">' + arr.length + '대</div></div>' +
+      '<div class="stat"><div class="k">월 실제지급 합계</div><div class="v blue">' + fmtNum(giveSum) + '</div></div>' +
+      '<div class="stat"><div class="k">투자자 연 순수익 합계</div><div class="v">' + fmtNum(yearSum) + '</div></div>';
+  }
+
+  function renderList() {
+    var arr = bikes();
+    if (!arr.length) {
+      $('bikeList').innerHTML = '<div class="empty-box">🏍️ 등록된 리스 차량이 없어요.<br><b>🧮 수익률 계산기</b>에서 조건을 넣고<br>관리번호를 적어 시트에 등록해 보세요!</div>';
+      return;
+    }
+    var html = '';
+    arr.forEach(function (b) {
+      var c = b.calc;
+      var share = Math.round(c.investorShare);
+      var invW = Math.max(0, Math.min(100, c.investorShare));
+      html +=
+        '<div class="bike-card" data-row="' + b.rowIndex + '">' +
+          '<div class="bike-head">' +
+            '<div class="bike-name"><span class="emo">🏍️</span>' + esc(b.id) + '</div>' +
+            '<span class="share-pill">투자자 ' + share + '%</span>' +
+          '</div>' +
+          '<div class="hero-box">' +
+            '<span class="k">투자자 월 실제 지급액</span>' +
+            '<span class="v">' + fmtNum(c.invTotalGive) + '<small>원</small></span>' +
+          '</div>' +
+          '<div class="kv-grid">' +
+            '<div class="kv"><div class="k">투자자 월 순수익</div><div class="v gold">' + fmtWon(c.invMonthProfit) + '</div></div>' +
+            '<div class="kv"><div class="k">투자자 연 이율</div><div class="v orange">' + (c.invRoi * 100).toFixed(1) + '%</div></div>' +
+            '<div class="kv"><div class="k">투자자 연 순수익</div><div class="v">' + fmtWon(c.invYearProfit) + '</div></div>' +
+            '<div class="kv"><div class="k">원금 회수 기간</div><div class="v">' + c.paybackMonths.toFixed(1) + '개월</div></div>' +
+          '</div>' +
+          '<div class="split-bar"><div class="inv" style="width:' + invW + '%"></div><div class="op" style="width:' + (100 - invW) + '%"></div></div>' +
+          '<div class="split-legend"><span>투자자 ' + share + '% · 월 ' + fmtNum(c.invMonthProfit) + '원</span><span>사업자 ' + Math.round(c.operatorShare) + '% · 월 ' + fmtNum(c.opMonthProfit) + '원</span></div>' +
+          '<div class="share-ctrl">' +
+            '<button type="button" class="minus" data-share="-5" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">−5%</button>' +
+            '<button type="button" class="minus" data-share="-1" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">−1%</button>' +
+            '<div class="val">투자자 ' + c.investorShare + '%</div>' +
+            '<button type="button" class="plus" data-share="1" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">+1%</button>' +
+            '<button type="button" class="plus" data-share="5" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">+5%</button>' +
+          '</div>' +
+          '<div class="bike-foot">' +
+            '<span>초기비용 ' + fmtNum(c.initialCost) + '원 · 일 ' + fmtNum(b.dayLease) + '원</span>' +
+            '<button type="button" class="detail-link" data-detail="' + b.rowIndex + '">상세·수정 ›</button>' +
+          '</div>' +
+        '</div>';
+    });
+    $('bikeList').innerHTML = html;
+  }
+
+  /* ── 지분율 즉시 변경 ── */
+  function changeShare(rowIndex, delta) {
+    if (busy) return;
+    var b = bikeByRow(rowIndex);
+    if (!b) return;
+    var next = Math.round((b.calc.investorShare + delta) * 100) / 100;
+    if (next < 0 || next > 100) { toast('지분율은 0~100% 사이만 가능해요'); return; }
+    busy = true;
+    busyBar(true);
+    api({ action: 'updateShare', pin: pin, rowIndex: rowIndex, id: b.id, investorShare: next }).then(function (res) {
+      busy = false; busyBar(false);
+      if (res && res.ok && res.state) {
+        state = res.state; fetchedAt = Date.now(); saveCache(state);
+        renderAll();
+        if (detailRow === rowIndex) renderDetail();
+        toast(res.message || ('지분율을 ' + next + '%로 바꿨어요'));
+      } else {
+        toast((res && res.message) || '변경하지 못했어요');
+        if (res && res.reason === 'STALE_ROW') fetchState(true);
+      }
+    }).catch(function () { busy = false; busyBar(false); toast('연결에 실패했어요. 다시 시도해 주세요.'); });
+  }
+
+  /* ══════════ 상세 시트 ══════════ */
+  function openOverlay(id) {
+    $(id).hidden = false;
+    historyDepth++;
+    try { history.pushState({ sheet: id }, ''); } catch (e) {}
+  }
+  function closeOverlay(id) {
+    if ($(id).hidden) return;
+    $(id).hidden = true;
+    if (historyDepth > 0) historyDepth--;
+  }
+  function closeAllSheets(silent) {
+    $('detailOverlay').hidden = true;
+    $('editOverlay').hidden = true;
+    detailRow = null; editing = null;
+    historyDepth = 0;
+  }
+
+  function openDetail(rowIndex) {
+    var b = bikeByRow(rowIndex);
+    if (!b) return;
+    detailRow = rowIndex;
+    renderDetail();
+    openOverlay('detailOverlay');
+  }
+
+  function renderDetail() {
+    var b = bikeByRow(detailRow);
+    if (!b) { closeOverlay('detailOverlay'); return; }
+    var c = b.calc;
+    var share = Math.round(c.investorShare);
+    var invW = Math.max(0, Math.min(100, c.investorShare));
+    var html =
+      '<h2>🏍️ ' + esc(b.id) + '</h2>' +
+      '<div class="sub">리스관리 시트 ' + b.rowIndex + '행 · 투자자 ' + c.investorShare + '% / 사업자 ' + Math.round(c.operatorShare) + '%</div>' +
+      '<div class="share-ctrl">' +
+        '<button type="button" class="minus" data-share="-5" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">−5%</button>' +
+        '<button type="button" class="minus" data-share="-1" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">−1%</button>' +
+        '<div class="val">투자자 ' + share + '%</div>' +
+        '<button type="button" class="plus" data-share="1" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">+1%</button>' +
+        '<button type="button" class="plus" data-share="5" data-row="' + b.rowIndex + '" data-cur="' + c.investorShare + '">+5%</button>' +
+      '</div>' +
+      '<div class="split-bar"><div class="inv" style="width:' + invW + '%"></div><div class="op" style="width:' + (100 - invW) + '%"></div></div>' +
+      '<div class="split-legend"><span>투자자 ' + share + '%</span><span>사업자 ' + Math.round(c.operatorShare) + '%</span></div>' +
+
+      '<div class="detail-sec-title">💵 투자자 수익</div>' +
+      '<div class="detail-box">' +
+        '<div class="detail-row"><span class="k">투자자 월 순수익</span><span class="v blue">' + fmtWon(c.invMonthProfit) + '</span></div>' +
+        '<div class="detail-row big"><span class="k">👉 투자자 월 실제 지급액<br><span style="font-size:11px;color:#7E92B5;">(초기비용 12개월 분할 + 월 순수익)</span></span><span class="v">' + fmtWon(c.invTotalGive) + '</span></div>' +
+        '<div class="detail-row"><span class="k">투자자 연 순수익</span><span class="v blue">' + fmtWon(c.invYearProfit) + '</span></div>' +
+        '<div class="detail-row"><span class="k">투자자 연 이율</span><span class="v orange">' + fmtPct(c.invRoi) + '</span></div>' +
+        '<div class="detail-row"><span class="k">원금 회수 기간</span><span class="v">' + c.paybackMonths.toFixed(1) + '개월</span></div>' +
+      '</div>' +
+
+      '<div class="detail-sec-title">🏢 사업자 수익</div>' +
+      '<div class="detail-box">' +
+        '<div class="detail-row"><span class="k">사업자 지분율</span><span class="v">' + Math.round(c.operatorShare) + '%</span></div>' +
+        '<div class="detail-row"><span class="k">사업자 월 수익 (부가세 포함)</span><span class="v green">' + fmtWon(c.opMonthProfit) + '</span></div>' +
+        '<div class="detail-row"><span class="k">사업자 연간 총수익</span><span class="v green">' + fmtWon(c.opYearProfit) + '</span></div>' +
+      '</div>' +
+
+      '<div class="detail-sec-title">🧾 비용 구조</div>' +
+      '<div class="detail-box">' +
+        '<div class="detail-row"><span class="k">오토바이 구입비</span><span class="v">' + fmtWon(b.buyCost) + '</span></div>' +
+        '<div class="detail-row"><span class="k">초기 세팅비</span><span class="v">' + fmtWon(b.setCost) + '</span></div>' +
+        '<div class="detail-row"><span class="k">보험료 1개월분</span><span class="v">' + fmtWon(b.insCost) + '</span></div>' +
+        '<div class="detail-row"><span class="k">취등록세</span><span class="v">' + fmtWon(b.taxCost) + '</span></div>' +
+        '<div class="detail-row"><span class="k">초기비용 합계</span><span class="v gold">' + fmtWon(c.initialCost) + '</span></div>' +
+        '<div class="detail-row"><span class="k">일 리스료</span><span class="v">' + fmtWon(b.dayLease) + ' × 365일</span></div>' +
+        '<div class="detail-row"><span class="k">총 리스료 수입</span><span class="v">' + fmtWon(c.totalLease) + '</span></div>' +
+        '<div class="detail-row"><span class="k">부가세 (10%)</span><span class="v">' + fmtWon(c.vat) + '</span></div>' +
+        '<div class="detail-row"><span class="k">추가 보험료 (11개월)</span><span class="v">' + fmtWon(c.extraIns) + '</span></div>' +
+        '<div class="detail-row"><span class="k">최종 순수익</span><span class="v gold">' + fmtWon(c.netProfit) + '</span></div>' +
+        (b.investorEmail ? '<div class="detail-row"><span class="k">투자자 이메일</span><span class="v">' + esc(b.investorEmail) + '</span></div>' : '') +
+      '</div>' +
+
+      '<div class="sheet-actions">' +
+        '<button type="button" class="ghost-btn grow" id="detailEditBtn">✏️ 수정</button>' +
+        '<button type="button" class="danger-btn" id="detailDeleteBtn">🗑 삭제</button>' +
+        '<button type="button" class="ghost-btn" id="detailCloseBtn">닫기</button>' +
+      '</div>';
+    $('detailBody').innerHTML = html;
+  }
+
+  function deleteBike(rowIndex) {
+    var b = bikeByRow(rowIndex);
+    if (!b) return;
+    if (!window.confirm('「' + b.id + '」 차량을 시트에서 삭제할까요?\n삭제하면 되돌릴 수 없어요.')) return;
+    if (busy) return;
+    busy = true; busyBar(true);
+    api({ action: 'deleteBike', pin: pin, rowIndex: rowIndex, id: b.id }).then(function (res) {
+      busy = false; busyBar(false);
+      if (res && res.ok && res.state) {
+        state = res.state; fetchedAt = Date.now(); saveCache(state);
+        closeOverlay('detailOverlay');
+        renderAll();
+        toast('삭제했어요');
+      } else {
+        toast((res && res.message) || '삭제하지 못했어요');
+        if (res && res.reason === 'STALE_ROW') { closeOverlay('detailOverlay'); fetchState(true); }
+      }
+    }).catch(function () { busy = false; busyBar(false); toast('연결에 실패했어요. 다시 시도해 주세요.'); });
+  }
+
+  /* ══════════ 수정/추가 폼 ══════════ */
+  function openEdit(rowIndex) {
+    var b = rowIndex ? bikeByRow(rowIndex) : null;
+    editing = b ? { rowIndex: b.rowIndex, id: b.id } : null;
+    var id = b ? b.id : '';
+    var buy = b ? b.buyCost : 7690000;
+    var set = b ? b.setCost : 300000;
+    var ins = b ? b.insCost : 250000;
+    var tax = b ? b.taxCost : 320000;
+    var lease = b ? b.dayLease : 39000;
+    var share = b ? b.calc.investorShare : 65;
+    var email = b ? (b.investorEmail || '') : '';
+    window.__editShare = share;
+
+    var html =
+      '<h2>' + (b ? '✏️ 차량 정보 수정' : '➕ 새 차량 등록') + '</h2>' +
+      '<div class="sub">' + (b ? '저장하면 수익률이 다시 계산되어 시트에 반영돼요' : '입력한 조건으로 리스관리 시트에 등록돼요') + '</div>' +
+      '<div class="field"><label>오토바이 관리번호</label><input type="text" id="eId" value="' + esc(id) + '" placeholder="예: BIKE-001" autocomplete="off"></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>오토바이 구입비</label><input type="text" inputmode="numeric" id="eBuy" value="' + fmtNum(buy) + '"></div>' +
+        '<div class="field"><label>초기 세팅비</label><input type="text" inputmode="numeric" id="eSet" value="' + fmtNum(set) + '"></div>' +
+      '</div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>보험료 1개월분</label><input type="text" inputmode="numeric" id="eIns" value="' + fmtNum(ins) + '"></div>' +
+        '<div class="field"><label>취등록세</label><input type="text" inputmode="numeric" id="eTax" value="' + fmtNum(tax) + '"></div>' +
+      '</div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>일 리스료</label><input type="text" inputmode="numeric" id="eLease" value="' + fmtNum(lease) + '"></div>' +
+        '<div class="field"><label>투자자 이메일 (선택)</label><input type="text" inputmode="email" id="eEmail" value="' + esc(email) + '" placeholder="선택사항" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="field" style="margin-bottom:2px;"><label>투자자 지분율</label>' +
+        '<div class="share-ctrl">' +
+          '<button type="button" class="minus" data-eshare="-5">−5%</button>' +
+          '<button type="button" class="minus" data-eshare="-1">−1%</button>' +
+          '<div class="val" id="eShareText">투자자 ' + share + '%</div>' +
+          '<button type="button" class="plus" data-eshare="1">+1%</button>' +
+          '<button type="button" class="plus" data-eshare="5">+5%</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="result-card" style="margin-top:12px;padding:12px 14px;">' +
+        '<div class="res-row" style="border:none;padding:4px 0;"><span class="k">투자자 월 실제 지급액</span><span class="v blue" id="ePreviewGive" style="font-size:17px;">0원</span></div>' +
+        '<div class="res-row" style="border:none;padding:4px 0;"><span class="k">투자자 연 이율</span><span class="v orange" id="ePreviewRoi">0%</span></div>' +
+      '</div>' +
+      '<div class="sheet-actions">' +
+        '<button type="button" class="ghost-btn" id="editCancelBtn">취소</button>' +
+        '<button type="button" class="primary-btn grow" id="editSaveBtn" style="height:46px;">' + (b ? '저장하기' : '시트에 등록하기') + '</button>' +
+      '</div>';
+    $('editBody').innerHTML = html;
+    updateEditPreview();
+    openOverlay('editOverlay');
+  }
+
+  function editShareVal() { return window.__editShare; }
+  function updateEditPreview() {
+    var c = calc(num($('eBuy').value), num($('eSet').value), num($('eIns').value), num($('eTax').value), num($('eLease').value), editShareVal());
+    var g = $('ePreviewGive'), r = $('ePreviewRoi'), t = $('eShareText');
+    if (g) g.textContent = fmtWon(c.invTotalGive);
+    if (r) r.textContent = (c.invRoi * 100).toFixed(1) + '%';
+    if (t) t.textContent = '투자자 ' + c.investorShare + '%';
+  }
+  function changeEditShare(delta) {
+    var next = Math.round((editShareVal() + delta) * 100) / 100;
+    if (next < 0 || next > 100) return;
+    window.__editShare = next;
+    updateEditPreview();
+  }
+  function saveEdit() {
+    if (busy) return;
+    var bike = {
+      id: $('eId').value.trim(),
+      buyCost: num($('eBuy').value),
+      setCost: num($('eSet').value),
+      insCost: num($('eIns').value),
+      taxCost: num($('eTax').value),
+      dayLease: num($('eLease').value),
+      investorShare: editShareVal(),
+      investorEmail: $('eEmail').value.trim()
+    };
+    if (!bike.id) { toast('오토바이 관리번호를 입력해 주세요.'); $('eId').focus(); return; }
+    if (bike.investorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bike.investorEmail)) { toast('투자자 이메일 형식이 올바르지 않아요.'); return; }
+    busy = true; busyBar(true);
+    var payload = editing
+      ? { action: 'updateBike', pin: pin, rowIndex: editing.rowIndex, id: editing.id, bike: bike }
+      : { action: 'addBike', pin: pin, bike: bike };
+    api(payload).then(function (res) {
+      busy = false; busyBar(false);
+      if (res && res.ok && res.state) {
+        state = res.state; fetchedAt = Date.now(); saveCache(state);
+        closeOverlay('editOverlay');
+        if (detailRow) { closeOverlay('detailOverlay'); detailRow = null; }
+        renderAll();
+        toast(res.message || (editing ? '수정했어요' : '등록했어요'));
+      } else {
+        toast((res && res.message) || '저장하지 못했어요');
+        if (res && res.reason === 'STALE_ROW') { closeOverlay('editOverlay'); closeOverlay('detailOverlay'); fetchState(true); }
+      }
+    }).catch(function () { busy = false; busyBar(false); toast('연결에 실패했어요. 다시 시도해 주세요.'); });
+  }
+
+  /* ══════════ 계산기 ══════════ */
+  function fmtInput(el) {
+    var digits = el.value.replace(/[^0-9]/g, '');
+    if (!digits) { el.value = ''; return; }
+    el.value = Number(digits).toLocaleString('ko-KR');
+  }
+  function renderCalc() {
+    var c = calc(num($('cBuy').value), num($('cSet').value), num($('cIns').value), num($('cTax').value), num($('cLease').value), calcShare);
+    $('cShareText').textContent = c.investorShare + '%';
+    $('rInitial').textContent = fmtWon(c.initialCost);
+    $('rInitialSub').textContent = '구입비 ' + fmtNum(num($('cBuy').value)) + ' + 세팅비 ' + fmtNum(num($('cSet').value)) + ' + 보험 ' + fmtNum(num($('cIns').value)) + ' + 취등록세 ' + fmtNum(num($('cTax').value));
+    $('rTotalLease').textContent = fmtWon(c.totalLease);
+    $('rVat').textContent = fmtWon(c.vat);
+    $('rExtraIns').textContent = fmtWon(c.extraIns);
+    $('rNet').textContent = fmtWon(c.netProfit);
+    $('rInvMonth').textContent = fmtWon(c.invMonthProfit);
+    $('rInvGive').textContent = fmtWon(c.invTotalGive);
+    $('rInvYear').textContent = fmtWon(c.invYearProfit);
+    $('rInvRoi').textContent = (c.invRoi * 100).toFixed(1) + '%';
+    $('rPayback').textContent = c.paybackMonths.toFixed(1) + '개월';
+    $('rOpShare').textContent = Math.round(c.operatorShare) + '%';
+    $('rOpMonth').textContent = fmtWon(c.opMonthProfit);
+    $('rOpYear').textContent = fmtWon(c.opYearProfit);
+  }
+  function registerFromCalc() {
+    if (busy) return;
+    var id = $('cId').value.trim();
+    if (!id) { toast("시트에 등록하려면 '오토바이 관리번호'를 입력해 주세요!"); $('cId').focus(); return; }
+    var bike = {
+      id: id,
+      buyCost: num($('cBuy').value), setCost: num($('cSet').value), insCost: num($('cIns').value),
+      taxCost: num($('cTax').value), dayLease: num($('cLease').value), investorShare: calcShare, investorEmail: ''
+    };
+    busy = true; busyBar(true);
+    api({ action: 'addBike', pin: pin, bike: bike }).then(function (res) {
+      busy = false; busyBar(false);
+      if (res && res.ok && res.state) {
+        state = res.state; fetchedAt = Date.now(); saveCache(state);
+        $('cId').value = '';
+        renderAll();
+        switchTab('list');
+        toast('🎉 ' + id + ' 등록 완료!');
+      } else {
+        toast((res && res.message) || '등록하지 못했어요');
+      }
+    }).catch(function () { busy = false; busyBar(false); toast('연결에 실패했어요. 다시 시도해 주세요.'); });
+  }
+
+  /* ══════════ 탭 전환 ══════════ */
+  function switchTab(tab) {
+    activeTab = tab;
+    $('tabBtnList').classList.toggle('active', tab === 'list');
+    $('tabBtnCalc').classList.toggle('active', tab === 'calc');
+    $('tabList').hidden = tab !== 'list';
+    $('tabCalc').hidden = tab !== 'calc';
+    if (tab === 'calc') { try { history.pushState({ tab: 'calc' }, ''); } catch (e) {} }
+  }
+
+  /* ══════════ 설치 / 카톡 인앱 ══════════ */
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function isKakaoTalk() { return /KAKAOTALK/i.test(navigator.userAgent || ''); }
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ''); }
+  function openExternalBrowser() {
+    var url = location.href;
+    try { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); } catch (e) {}
+    if (isAndroid()) {
+      setTimeout(function () {
+        try {
+          if (!document.hidden) {
+            var noScheme = url.replace(/^https?:\/\//, '');
+            location.href = 'intent://' + noScheme + '#Intent;scheme=https;package=com.android.chrome;end';
+          }
+        } catch (e2) {}
+      }, 900);
+    }
+  }
+  function refreshInstallUi() {
+    var card = $('installCard');
+    if (isStandalone()) { card.hidden = true; return; }
+    card.hidden = false;
+    var kakao = isKakaoTalk();
+    var ready = !!deferredInstall && !kakao;
+    $('installPill').hidden = !ready;
+    $('installBtn').hidden = !ready;
+    $('kakaoRow').hidden = !kakao;
+    $('kakaoOpenBtn').hidden = !kakao;
+    if (kakao) card.classList.add('open');
+    $('installToggle').setAttribute('aria-expanded', card.classList.contains('open') ? 'true' : 'false');
+  }
+
+  /* ══════════ 이벤트 ══════════ */
+  $('keypad').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-key]');
+    if (!btn) return;
+    keyPress(btn.getAttribute('data-key'));
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (!$('lockScreen').hidden) {
+      if (/^[0-9]$/.test(ev.key)) keyPress(ev.key);
+      else if (ev.key === 'Backspace') keyPress('del');
+      else if (ev.key === 'Enter') keyPress('ok');
+    }
+  });
+
+  $('savePin').addEventListener('change', function () {
+    if (!this.checked) setSavedPin('');
+  });
+
+  $('refreshBtn').addEventListener('click', function () { fetchState(false); });
+  $('lockBtn').addEventListener('click', function () { lockApp(); });
+
+  $('tabBtnList').addEventListener('click', function () { if (activeTab !== 'list') switchTab('list'); });
+  $('tabBtnCalc').addEventListener('click', function () { if (activeTab !== 'calc') switchTab('calc'); });
+
+  document.body.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    // 지분율 ± 버튼 (카드·상세 공통, 수정폼은 따로)
+    if (t.hasAttribute('data-share')) {
+      changeShare(Number(t.getAttribute('data-row')), Number(t.getAttribute('data-share')));
+      return;
+    }
+    if (t.hasAttribute('data-detail')) { openDetail(Number(t.getAttribute('data-detail'))); return; }
+    if (t.hasAttribute('data-cshare')) {
+      var n = calcShare + Number(t.getAttribute('data-cshare'));
+      if (n < 0 || n > 100) return;
+      calcShare = n; renderCalc(); return;
+    }
+    if (t.hasAttribute('data-eshare')) { changeEditShare(Number(t.getAttribute('data-eshare'))); return; }
+    if (t.id === 'detailEditBtn') { var r = detailRow;
+      // close detail first (visual), keep edit
+      closeOverlay('detailOverlay'); detailRow = null;
+      openEdit(r); return;
+    }
+    if (t.id === 'detailDeleteBtn') { deleteBike(detailRow); return; }
+    if (t.id === 'detailCloseBtn') { closeOverlay('detailOverlay'); detailRow = null; return; }
+    if (t.id === 'editCancelBtn') { closeOverlay('editOverlay'); editing = null; return; }
+    if (t.id === 'editSaveBtn') { saveEdit(); return; }
+    if (t.id === 'calcRegisterBtn') { registerFromCalc(); return; }
+    if (t.id === 'installToggle') {
+      var c = $('installCard'); c.classList.toggle('open');
+      $('installToggle').setAttribute('aria-expanded', c.classList.contains('open') ? 'true' : 'false');
+      return;
+    }
+    if (t.id === 'kakaoOpenBtn') { openExternalBrowser(); return; }
+    if (t.id === 'installBtn') {
+      if (!deferredInstall) { toast('브라우저 메뉴의 "홈 화면에 추가"를 이용해 주세요'); return; }
+      deferredInstall.prompt();
+      deferredInstall.userChoice.then(function () { deferredInstall = null; refreshInstallUi(); });
+      return;
+    }
+  });
+
+  // 오버레이 바깥(어두운 배경) 클릭 → 닫기
+  $('detailOverlay').addEventListener('click', function (ev) { if (ev.target === this) { closeOverlay('detailOverlay'); detailRow = null; } });
+  $('editOverlay').addEventListener('click', function (ev) { if (ev.target === this) { closeOverlay('editOverlay'); editing = null; } });
+
+  // 계산기 입력 이벤트
+  ['cBuy', 'cSet', 'cIns', 'cTax', 'cLease'].forEach(function (id) {
+    $(id).addEventListener('input', function () { fmtInput(this); renderCalc(); });
+  });
+
+  // 수정/추가 폼 입력 (동적 생성이므로 위임)
+  document.addEventListener('input', function (ev) {
+    var el = ev.target;
+    if (!el || !el.id) return;
+    if (['eBuy', 'eSet', 'eIns', 'eTax', 'eLease'].indexOf(el.id) >= 0) {
+      fmtInput(el); updateEditPreview();
+    }
+  });
+
+  // 안드로이드 뒤로가기: 열린 시트/탭 순서대로 닫기
+  window.addEventListener('popstate', function () {
+    if (!$('editOverlay').hidden) { $('editOverlay').hidden = true; editing = null; if (historyDepth > 0) historyDepth--; return; }
+    if (!$('detailOverlay').hidden) { $('detailOverlay').hidden = true; detailRow = null; if (historyDepth > 0) historyDepth--; return; }
+    if (activeTab === 'calc') { switchTabNoPush('list'); return; }
+  });
+  function switchTabNoPush(tab) {
+    activeTab = tab;
+    $('tabBtnList').classList.toggle('active', tab === 'list');
+    $('tabBtnCalc').classList.toggle('active', tab === 'calc');
+    $('tabList').hidden = tab !== 'list';
+    $('tabCalc').hidden = tab !== 'calc';
+  }
+
+  // 설치 프롬프트
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    refreshInstallUi();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    refreshInstallUi();
+    toast('리스 수익률 앱이 설치되었어요. 홈 화면에서 열어 보세요!');
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+
+  // 시작
+  (function init() {
+    refreshInstallUi();
+    renderCalc();
+    var saved = getSavedPin();
+    if (saved && saved.length === 6) {
+      $('savePin').checked = true;
+      var keep = saved;
+      api({ action: 'checkPin', pin: keep }).then(function (res) {
+        if (res && res.ok) {
+          pin = keep;
+          if ($('savePin').checked) setSavedPin(keep);
+          unlockApp();
+        } else {
+          setSavedPin(''); $('savePin').checked = false;
+          lockError('저장된 비밀번호가 바뀌었어요. 다시 입력해 주세요.');
+        }
+      }).catch(function () {
+        // 오프라인이라도 저장된 핀 + 캐시가 있으면 잠금 해제
+        pin = keep;
+        unlockApp();
+      });
+    }
+  })();
+})();
+</script>
+</body>
+</html>
