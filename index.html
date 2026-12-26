@@ -253,7 +253,7 @@
       <button type="button" data-key="0">0</button>
       <button type="button" data-key="ok" class="key-ok">잠금 해제</button>
     </div>
-    <label class="check-row"><input type="checkbox" id="savePin"> 비밀번호 저장 (다음에 자동 잠금 해제)</label>
+    <label class="check-row"><input type="checkbox" id="savePin" checked> 로그인 유지 (새로고침·재실행 시 자동 잠금 해제)</label>
     <div class="lock-error" id="lockError"></div>
     <div class="lock-foot">구글 시트 '리스관리'와 실시간으로 연결돼요</div>
   </div>
@@ -386,6 +386,7 @@
   var API_URL = 'https://script.google.com/macros/s/AKfycbzm8Rbyqrufue4ANP4rkqpb3hbz9gL36XfJOegXSlRKT537K0rov-QyiwDlzs07NkX72g/exec';
   var CACHE_KEY = 'lease_roi_cache_v1';
   var SAVED_PIN_KEY = 'lease_roi_saved_pin_v1';
+  var SAVE_PREF_KEY = 'lease_roi_save_pref_v1';
 
   var pin = '';          // 메모리에만 보관
   var state = null;      // 서버 state (bikes 포함)
@@ -501,6 +502,7 @@
     api({ action: 'checkPin', pin: pinTry }).then(function (res) {
       if (res && res.ok) {
         pin = pinTry;
+        // 로그인 유지: 체크되어 있으면 localStorage에 PIN 저장 → 새로고침·재실행 시 자동 잠금 해제 (🔒 로그아웃 시 해제)
         if ($('savePin').checked) setSavedPin(pinTry); else setSavedPin('');
         busy = false;
         unlockApp();
@@ -537,7 +539,14 @@
     closeAllSheets(true);
     $('app').hidden = true;
     $('lockScreen').hidden = false;
-    $('savePin').checked = !!getSavedPin();
+    setSavedPin(''); // 로그아웃 → 저장된 로그인 해제
+    $('savePin').checked = getSavePref();
+  }
+  function getSavePref() {
+    try { return localStorage.getItem(SAVE_PREF_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function setSavePref(on) {
+    try { localStorage.setItem(SAVE_PREF_KEY, on ? '1' : '0'); } catch (e) {}
   }
 
   /* ══════════ 상태 로딩 (SWR) ══════════ */
@@ -967,7 +976,9 @@
   });
 
   $('savePin').addEventListener('change', function () {
+    setSavePref(this.checked);
     if (!this.checked) setSavedPin('');
+    else if (pin) setSavedPin(pin);
   });
 
   $('refreshBtn').addEventListener('click', function () { fetchState(false); });
@@ -1069,9 +1080,9 @@
   (function init() {
     refreshInstallUi();
     renderCalc();
+    $('savePin').checked = getSavePref();
     var saved = getSavedPin();
-    if (saved && saved.length === 6) {
-      $('savePin').checked = true;
+    if (saved && saved.length === 6 && $('savePin').checked) {
       var keep = saved;
       api({ action: 'checkPin', pin: keep }).then(function (res) {
         if (res && res.ok) {
@@ -1079,7 +1090,7 @@
           if ($('savePin').checked) setSavedPin(keep);
           unlockApp();
         } else {
-          setSavedPin(''); $('savePin').checked = false;
+          setSavedPin(''); $('savePin').checked = getSavePref();
           lockError('저장된 비밀번호가 바뀌었어요. 다시 입력해 주세요.');
         }
       }).catch(function () {
